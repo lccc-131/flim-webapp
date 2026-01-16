@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lc.movie.mapper.MovieMapper">
+    <resultMap id="MovieResult" type="com.lc.movie.pojo.Movie">
+        <id property="id" column="id"/>
+        <result property="title" column="title"/>
+        <result property="year" column="year"/>
+        <result property="director" column="director"/>
+        <result property="summary" column="summary"/>
+        <result property="posterUrl" column="poster_url"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+<!--R-->
+    <select id="findAll" resultMap="MovieResult">
+        SELECT * FROM movies ORDER BY created_at DESC
+    </select>
+
+<!--R-->
+    <select id="findById" parameterType="long" resultMap="MovieResult">
+        SELECT * FROM movies WHERE id = #{id}
+    </select>
+    <select id="findAllTypes" resultType="string">
+        SELECT DISTINCT type
+        FROM movies
+        WHERE type IS NOT NULL
+          AND type != ''
+        ORDER BY type
+    </select>
+
+
+<!--C-->
+    <insert id="addMovie" parameterType="com.lc.movie.pojo.Movie" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO movies(title, year, director, summary, poster_url,img,type)
+        VALUES(#{title}, #{year}, #{director}, #{summary}, #{posterUrl},#{img},#{type})
+    </insert>
+
+<!-- U-->
+    <update id="updateMovie" parameterType="com.lc.movie.pojo.Movie">
+        UPDATE movies SET title=#{title}, year=#{year}, director=#{director}, summary=#{summary}, poster_url=#{posterUrl},img=#{img},type=#{type}
+        WHERE id=#{id}
+    </update>
+    <delete id="deleteMovie" parameterType="long">
+        delete  from  movies where id=#{id}
+    </delete>
+
+<!--    搜索功能-->
+    <select id="search" parameterType="String" resultType="com.lc.movie.pojo.Movie">
+        SELECT * FROM movies
+        WHERE title LIKE #{keyword}
+           OR director LIKE #{keyword}
+           OR summary LIKE #{keyword}
+        ORDER BY id DESC
+    </select>
+
+<!--    按类型推荐-->
+    <select id="findSimilarByType" resultType="com.lc.movie.pojo.Movie">
+        SELECT * FROM movies
+        WHERE type = #{type}
+          AND id != #{excludeId}
+        ORDER BY RAND()
+            LIMIT #{limit}
+    </select>
+
+<!--按导演进行推荐-->
+    <select id="findSimilarByDirector" resultType="com.lc.movie.pojo.Movie">
+        SELECT  * FROM  movies
+        WHERE director =#{director}
+          AND id != #{excludeId}
+        ORDER BY RAND()
+            LIMIT #{limit}
+    </select>
+
+    <!-- 随机推荐电影 -->
+    <select id="findRandomMovies" resultType="com.lc.movie.pojo.Movie">
+        SELECT * FROM movies
+        WHERE id != #{excludeId}
+        ORDER BY RAND()
+            LIMIT #{limit}
+    </select>
+
+    <!-- 高评分电影推荐 -->
+    <select id="findHighRatedMovies" resultType="com.lc.movie.pojo.Movie">
+        SELECT m.*
+        FROM movies m
+                 LEFT JOIN ratings r ON m.id = r.movie_id
+        GROUP BY m.id
+        ORDER BY AVG(COALESCE(r.score, 0)) DESC, COUNT(r.id) DESC
+            LIMIT #{limit}
+    </select>
+    <select id="findByType"  resultType="com.lc.movie.pojo.Movie">
+        SELECT *
+        FROM movies
+        WHERE type LIKE CONCAT('%', #{type}, '%')
+    </select>
+
+</mapper>

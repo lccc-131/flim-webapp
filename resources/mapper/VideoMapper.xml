@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lc.movie.mapper.VideoMapper">
+
+
+    <resultMap id="VideoResult" type="com.lc.movie.pojo.Video">
+        <id property="id" column="id"/>
+        <result property="movieId" column="movie_id"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="sourceUrl" column="source_url"/>
+        <result property="resolution" column="resolution"/>
+        <result property="durationSeconds" column="duration_seconds"/>
+        <result property="licenseInfo" column="license_info"/>
+        <result property="canStream" column="can_stream"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <select id="selectByMovieId" parameterType="long" resultMap="VideoResult">
+        SELECT * FROM videos WHERE movie_id = #{movieId}
+    </select>
+
+
+
+        <!-- ============ 基础CRUD SQL ============ -->
+
+        <!-- 根据ID查询视频 - 对应findById -->
+        <select id="findById" resultMap="VideoResult">
+            SELECT * FROM videos WHERE id = #{id}
+        </select>
+
+        <!-- 查询电影的所有视频 - 对应findByMovieId -->
+        <select id="findByMovieId" resultMap="VideoResult">
+            SELECT * FROM videos
+            WHERE movie_id = #{movieId}
+            ORDER BY
+                CASE WHEN episode IS NOT NULL THEN episode ELSE 999 END ASC,
+                created_at DESC
+        </select>
+
+        <!-- 查询电影的所有可播放视频 - 对应findStreamableByMovieId -->
+        <select id="findStreamableByMovieId" resultMap="VideoResult">
+            SELECT * FROM videos
+            WHERE movie_id = #{movieId} AND can_stream = true
+            ORDER BY
+                CASE WHEN episode IS NOT NULL THEN episode ELSE 999 END ASC,
+                created_at DESC
+        </select>
+
+        <!-- 查询电影的主视频（第一个可播放视频） - 对应findMainVideo -->
+    <select id="findMainVideo" resultType="com.lc.movie.pojo.Video">
+        SELECT *
+        FROM videos
+        WHERE movie_id = #{movieId}
+          AND can_stream = true
+        ORDER BY created_at ASC
+            LIMIT 1
+    </select>
+
+
+    <!-- 插入视频 - 对应insert -->
+        <insert id="insert" parameterType="com.lc.movie.pojo.Video"
+                useGeneratedKeys="true" keyProperty="id">
+            INSERT INTO videos (
+                movie_id,
+                source_type,
+                source_url,
+                resolution,
+                duration_seconds,
+                license_info,
+                can_stream,
+                created_at
+            ) VALUES (
+                         #{movieId},
+                         #{sourceType},
+                         #{sourceUrl},
+                         #{resolution},
+                         #{durationSeconds},
+                         #{licenseInfo},
+                         #{canStream},
+                         NOW()
+                     )
+        </insert>
+
+        <!-- 更新视频信息 - 对应update -->
+        <update id="update" parameterType="com.lc.movie.pojo.Video">
+            UPDATE videos
+            <set>
+                <if test="sourceType != null">source_type = #{sourceType},</if>
+                <if test="sourceUrl != null">source_url = #{sourceUrl},</if>
+                <if test="resolution != null">resolution = #{resolution},</if>
+                <if test="durationSeconds != null">duration_seconds = #{durationSeconds},</if>
+                <if test="licenseInfo != null">license_info = #{licenseInfo},</if>
+                <if test="canStream != null">can_stream = #{canStream},</if>
+            </set>
+            WHERE id = #{id}
+        </update>
+
+        <!-- 根据ID删除视频 - 对应deleteById -->
+        <delete id="deleteById">
+            DELETE FROM videos WHERE id = #{id}
+        </delete>
+
+        <!-- 根据电影ID删除所有视频 - 对应deleteByMovieId -->
+        <delete id="deleteByMovieId">
+            DELETE FROM videos WHERE movie_id = #{movieId}
+        </delete>
+
+        <!-- 批量删除视频 - 对应deleteBatch -->
+        <delete id="deleteBatch">
+            DELETE FROM videos WHERE id IN
+            <foreach collection="ids" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </delete>
+
+        <!-- ============ 业务查询 SQL ============ -->
+
+        <!-- 统计电影的视频数量 - 对应countByMovieId -->
+        <select id="countByMovieId" resultType="int">
+            SELECT COUNT(*) FROM videos WHERE movie_id = #{movieId}
+        </select>
+
+        <!-- 查询指定分辨率的视频 - 对应findByResolution -->
+        <select id="findByResolution" resultMap="VideoResult">
+            SELECT * FROM videos
+            WHERE movie_id = #{movieId}
+            <if test="resolution != null and resolution != ''">
+                AND resolution = #{resolution}
+            </if>
+            ORDER BY created_at DESC
+        </select>
+
+        <!-- 查询最新上传的视频 - 对应findLatest -->
+        <select id="findLatest" resultMap="VideoResult">
+            SELECT * FROM videos
+            ORDER BY created_at DESC
+                LIMIT #{limit}
+        </select>
+
+        <!-- 根据视频路径查询 - 对应findBySourceUrl -->
+        <select id="findBySourceUrl" resultMap="VideoResult">
+            SELECT * FROM videos WHERE source_url = #{sourceUrl}
+        </select>
+
+        <!-- 更新视频播放状态 - 对应updateStreamStatus -->
+        <update id="updateStreamStatus">
+            UPDATE videos
+            SET can_stream = #{canStream}
+            WHERE id = #{id}
+        </update>
+
+        <!-- 批量更新播放状态 - 对应batchUpdateStreamStatus -->
+        <update id="batchUpdateStreamStatus">
+            UPDATE videos
+            SET can_stream = #{canStream}
+            WHERE id IN
+            <foreach collection="ids" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+        </update>
+
+        <!-- 获取视频统计信息 - 对应findVideoStats -->
+        <select id="findVideoStats" resultType="map">
+            SELECT
+                COUNT(*) as total_videos,
+                SUM(CASE WHEN can_stream = true THEN 1 ELSE 0 END) as streamable_videos,
+                AVG(duration_seconds) as avg_duration,
+                MIN(duration_seconds) as min_duration,
+                MAX(duration_seconds) as max_duration,
+                GROUP_CONCAT(DISTINCT resolution) as all_resolutions
+            FROM videos
+            WHERE movie_id = #{movieId}
+        </select>
+
+        <!-- 分页查询视频 - 对应findByPage -->
+        <select id="findByPage" resultMap="VideoResult">
+            SELECT * FROM videos
+            WHERE movie_id = #{movieId}
+            ORDER BY created_at DESC
+                LIMIT #{offset}, #{size}
+        </select>
+
+        <!-- 根据条件搜索视频 - 对应searchVideos -->
+        <select id="searchVideos" resultMap="VideoResult">
+            SELECT * FROM videos
+            WHERE movie_id = #{movieId}
+            <if test="title != null and title != ''">
+                AND title LIKE CONCAT('%', #{title}, '%')
+            </if>
+            <if test="resolution != null and resolution != ''">
+                AND resolution = #{resolution}
+            </if>
+            <if test="canStream != null">
+                AND can_stream = #{canStream}
+            </if>
+            ORDER BY created_at DESC
+        </select>
+    </mapper>

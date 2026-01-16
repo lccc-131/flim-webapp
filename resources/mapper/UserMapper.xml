@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lc.movie.mapper.UserMapper">
+    <resultMap id="UserResult" type="com.lc.movie.pojo.User">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="email" column="email"/>
+        <result property="passwordHash" column="password_hash"/>
+        <result property="isVip" column="is_vip"/>
+        <result property="vipExpire" column="vip_expire"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="findAll" resultType="com.lc.movie.pojo.User">
+        select * from users
+    </select>
+    <select id="selectById" parameterType="long" resultMap="UserResult">
+        SELECT * FROM users WHERE id = #{id}
+    </select>
+
+    <select id="selectByUsername" parameterType="string" resultMap="UserResult">
+        SELECT * FROM users WHERE username = #{username}
+    </select>
+
+    <insert id="insert" parameterType="com.lc.movie.pojo.User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO users(username, email, password_hash, is_vip, vip_expire)
+        VALUES(#{username}, #{email}, #{passwordHash}, #{isVip}, #{vipExpire})
+    </insert>
+
+    <update id="update" parameterType="com.lc.movie.pojo.User">
+        UPDATE users
+        SET email = #{email}, password_hash = #{passwordHash}, is_vip = #{isVip}, vip_expire = #{vipExpire}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="delete" parameterType="long">
+        delete  from  users where id =#{id}
+    </delete>
+</mapper>
